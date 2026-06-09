@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ares-7 SOC Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base:    #0a0e1a;
+      --bg-card:    #0f1526;
+      --bg-card2:   #141b30;
+      --bg-metric:  #0d1322;
+      --border:     rgba(255,255,255,.07);
+      --border-hi:  rgba(99,179,237,.18);
+      --cyan:       #63b3ed;
+      --cyan-dim:   rgba(99,179,237,.12);
+      --green:      #48bb78;
+      --green-dim:  rgba(72,187,120,.12);
+      --red:        #fc5f5f;
+      --red-dim:    rgba(252,95,95,.12);
+      --yellow:     #f6ad55;
+      --yellow-dim: rgba(246,173,85,.12);
+      --text-1:     #e2e8f0;
+      --text-2:     #94a3b8;
+      --text-3:     #4a5568;
+      --mono:       'JetBrains Mono', monospace;
+      --sans:       'Inter', sans-serif;
+    }
+
+    body {
+      background: var(--bg-base);
+      color: var(--text-1);
+      font-family: var(--sans);
+      font-size: 13px;
+      min-height: 100vh;
+      padding: 24px;
+      /* subtle grid overlay */
+      background-image:
+        linear-gradient(rgba(99,179,237,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99,179,237,.025) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* ── HEADER ─────────────────────────────────────── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-ring {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: var(--cyan-dim);
+      border: 1.5px solid var(--cyan);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 18px rgba(99,179,237,.25);
+      flex-shrink: 0;
+    }
+
+    .logo-ring svg { width: 22px; height: 22px; }
+
+    .header-title h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -.01em;
+      color: var(--text-1);
+      line-height: 1.2;
+    }
+
+    .header-title h1 span { color: var(--cyan); }
+
+    .header-title p {
+      font-size: 11px;
+      color: var(--text-3);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .clock-box {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text-2);
+      background: var(--bg-card2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 14px;
+      letter-spacing: .05em;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 14px;
+      border-radius: 20px;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+
+    .badge-alert {
+      background: var(--red-dim);
+      color: var(--red);
+      border: 1px solid rgba(252,95,95,.3);
+      box-shadow: 0 0 12px rgba(252,95,95,.15);
+      animation: pulse-red 2s ease-in-out infinite;
+    }
+
+    .badge-ok {
+      background: var(--green-dim);
+      color: var(--green);
+      border: 1px solid rgba(72,187,120,.3);
+    }
+
+    @keyframes pulse-red {
+      0%, 100% { box-shadow: 0 0 10px rgba(252,95,95,.15); }
+      50%       { box-shadow: 0 0 22px rgba(252,95,95,.35); }
+    }
+
+    /* ── METRIC CARDS ────────────────────────────────── */
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .metric-card {
+      background: var(--bg-metric);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color .2s;
+    }
+
+    .metric-card:hover { border-color: var(--border-hi); }
+
+    .metric-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(255,255,255,.03) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .metric-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .metric-icon {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+    }
+
+    .metric-icon-cyan { background: var(--cyan-dim); color: var(--cyan); }
+    .metric-icon-red  { background: var(--red-dim);  color: var(--red); }
+    .metric-icon-green{ background: var(--green-dim);color: var(--green); }
+    .metric-icon-yellow{background: var(--yellow-dim);color:var(--yellow);}
+
+    .metric-val {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      font-family: var(--mono);
+      line-height: 1;
+    }
+
+    .metric-val.danger  { color: var(--red); }
+    .metric-val.warning { color: var(--yellow); }
+    .metric-val.normal  { color: var(--text-1); }
+
+    .metric-sub {
+      font-size: 10px;
+      color: var(--text-3);
+      margin-top: 4px;
+      font-family: var(--mono);
+      letter-spacing: .03em;
+    }
+
+    /* ── 2-COL GRID ──────────────────────────────────── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    /* ── CARD ────────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(99,179,237,.15), transparent);
+    }
+
+    .section-title {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-title::before {
+      content: '';
+      display: inline-block;
+      width: 3px; height: 12px;
+      background: var(--cyan);
+      border-radius: 2px;
+      box-shadow: 0 0 6px var(--cyan);
+    }
+
+    /* ── ZONE ROWS ───────────────────────────────────── */
+    .zone-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .zone-row:last-child { border-bottom: none; }
+
+    .zone-left { display: flex; align-items: center; gap: 10px; }
+
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-ok   { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .dot-warn { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+    .dot-crit { background: var(--red);   box-shadow: 0 0 6px var(--red); }
+
+    .zone-name { font-weight: 600; font-size: 13px; color: var(--text-1); }
+    .zone-sub  { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+
+    .status-pill {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+    }
+
+    .pill-ok   { background: var(--green-dim);  color: var(--green);  border-color: rgba(72,187,120,.25); }
+    .pill-warn { background: var(--yellow-dim); color: var(--yellow); border-color: rgba(246,173,85,.25); }
+    .pill-crit { background: var(--red-dim);    color: var(--red);    border-color: rgba(252,95,95,.25); }
+
+    /* ── ALERTS ──────────────────────────────────────── */
+    .alert-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      border-left: 3px solid transparent;
+      position: relative;
+    }
+
+    .alert-item:last-child { margin-bottom: 0; }
+
+    .alert-crit {
+      background: linear-gradient(90deg, rgba(252,95,95,.1) 0%, rgba(252,95,95,.04) 100%);
+      border-left-color: var(--red);
+    }
+
+    .alert-warn {
+      background: linear-gradient(90deg, rgba(246,173,85,.1) 0%, rgba(246,173,85,.04) 100%);
+      border-left-color: var(--yellow);
+    }
+
+    .alert-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .alert-title {
+      font-weight: 600;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .alert-time {
+      font-size: 10px;
+      font-family: var(--mono);
+      color: var(--text-3);
+    }
+
+    .alert-desc { font-size: 11px; color: var(--text-2); line-height: 1.5; }
+
+    /* ── LOG LIST ────────────────────────────────────── */
+    .log-list {
+      list-style: none;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .log-list li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      line-height: 1.5;
+    }
+
+    .log-list li:last-child { border-bottom: none; }
+
+    .log-time {
+      color: var(--text-3);
+      flex-shrink: 0;
+      width: 60px;
+    }
+
+    .log-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 5px;
+    }
+
+    .log-ok   { color: var(--green); }
+    .log-warn { color: var(--yellow); }
+    .log-crit { color: var(--red); }
+
+    .log-dot-ok   { background: var(--green); }
+    .log-dot-warn { background: var(--yellow); }
+    .log-dot-crit { background: var(--red); }
+
+    /* ── BARS ────────────────────────────────────────── */
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .bar-row:last-child { margin-bottom: 0; }
+
+    .bar-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-2);
+      width: 36px;
+      flex-shrink: 0;
+    }
+
+    .bar-bg {
+      flex: 1;
+      height: 6px;
+      background: rgba(255,255,255,.05);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width .6s cubic-bezier(.4,0,.2,1);
+    }
+
+    .bar-val {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-2);
+      width: 40px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 14px 0;
+    }
+
+    /* ── FOOTER ──────────────────────────────────────── */
+    .footer {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .footer-left { font-size: 10px; color: var(--text-3); letter-spacing: .05em; }
+    .footer-left span { color: var(--cyan); font-family: var(--mono); }
+
+    .footer-indicators { display: flex; gap: 16px; }
+
+    .fi { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--text-3); }
+    .fi .dot { width: 6px; height: 6px; }
+
+    /* ── SCROLLBAR ────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <div class="logo-ring" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#63b3ed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <div class="header-title">
+        <h1><span>Ares-7</span> SOC Command Center</h1>
+        <p>Security Information &amp; Event Management · Deep Space Station</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="clock-box" id="clock">--:--:--</div>
+      <div class="badge badge-alert" id="status-badge">⬤ Alerta Ativo</div>
+    </div>
+  </div>
+
+  <!-- METRIC CARDS -->
+  <div class="grid-4">
+    <div class="metric-card">
+      <div class="metric-top">
+        <span class="metric-label">Eventos / seg (EPS)</span>
+        <span class="metric-icon metric-icon-cyan">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </span>
+      </div>
+      <div class="metric-val normal" id="eps">1.420</div>
+      <div class="metric-sub" id="eps-trend">↑ +2,1% vs. 1h atrás</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-top">
+        <span class="metric-label">Alertas críticos</span>
+        <span class="metric-icon metric-icon-red">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </span>
+      </div>
+      <div class="metric-val danger" id="crit-count">2</div>
+      <div class="metric-sub">Requer ação imediata</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-top">
+        <span class="metric-label">Autenticações (1h)</span>
+        <span class="metric-icon metric-icon-green">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        </span>
+      </div>
+      <div class="metric-val normal" id="auth-count">47</div>
+      <div class="metric-sub">4 falhas · 43 sucesso</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-top">
+        <span class="metric-label">Zonas em anomalia</span>
+        <span class="metric-icon metric-icon-yellow">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </span>
+      </div>
+      <div class="metric-val warning" id="zone-anom">1</div>
+      <div class="metric-sub">Z4 · Research Lab</div>
+    </div>
+  </div>
+
+  <!-- ROW 2: STATUS + ALERTS -->
+  <div class="grid-2">
+    <div class="card">
+      <p class="section-title">Status operacional dos módulos</p>
+      <div class="zone-row">
+        <div class="zone-left">
+          <div class="dot dot-ok"></div>
+          <div>
+            <div class="zone-name">Z1 · Energy Core</div>
+            <div class="zone-sub">SCADA / PLC · Reatores</div>
+          </div>
+        </div>
+        <span class="status-pill pill-ok">Operacional</span>
+      </div>
+      <div class="zone-row">
+        <div class="zone-left">
+          <div class="dot dot-ok"></div>
+          <div>
+            <div class="zone-name">Z2 · Life Support</div>
+            <div class="zone-sub">O₂ · Pressão · Água</div>
+          </div>
+        </div>
+        <span class="status-pill pill-ok">Operacional</span>
+      </div>
+      <div class="zone-row">
+        <div class="zone-left">
+          <div class="dot dot-ok"></div>
+          <div>
+            <div class="zone-name">Z3 · CommLink</div>
+            <div class="zone-sub">Telemetria · Deep Space</div>
+          </div>
+        </div>
+        <span class="status-pill pill-ok">Operacional</span>
+      </div>
+      <div class="zone-row">
+        <div class="zone-left">
+          <div class="dot dot-warn"></div>
+          <div>
+            <div class="zone-name">Z4 · Research Lab</div>
+            <div class="zone-sub">HPC · IoT médico</div>
+          </div>
+        </div>
+        <span class="status-pill pill-warn" id="z4-status">Anomalia detectada</span>
+      </div>
+      <div class="zone-row">
+        <div class="zone-left">
+          <div class="dot dot-ok"></div>
+          <div>
+            <div class="zone-name">Z5 · Access Hub</div>
+            <div class="zone-sub">IAM · Biometria</div>
+          </div>
+        </div>
+        <span class="status-pill pill-ok">Operacional</span>
+      </div>
+      <div class="zone-row">
+        <div class="zone-left">
+          <div class="dot dot-ok"></div>
+          <div>
+            <div class="zone-name">Z6 · Logistics Bay</div>
+            <div class="zone-sub">AGVs · RFID</div>
+          </div>
+        </div>
+        <span class="status-pill pill-ok">Operacional</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="section-title">Alertas ativos</p>
+      <div class="alert-item alert-crit">
+        <div class="alert-header">
+          <div class="alert-title" style="color:var(--red)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Movimentação lateral bloqueada
+          </div>
+          <span class="alert-time">13:50:23</span>
+        </div>
+        <div class="alert-desc">IoT-Z4 tentou conexão à Z2 · Port scan detectado · Host isolado pelo SOAR</div>
+      </div>
+      <div class="alert-item alert-crit">
+        <div class="alert-header">
+          <div class="alert-title" style="color:var(--red)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Impossible Travel detectado
+          </div>
+          <span class="alert-time">13:48:44</span>
+        </div>
+        <div class="alert-desc">Credencial Eng. autenticada em Z5 e Z3 em &lt;5 min · Conta bloqueada no IAM</div>
+      </div>
+      <div class="alert-item alert-warn">
+        <div class="alert-header">
+          <div class="alert-title" style="color:var(--yellow)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Falha de MFA repetida
+          </div>
+          <span class="alert-time">13:46:10</span>
+        </div>
+        <div class="alert-desc">3 tentativas falhas em Z1 · Usuário ENG-07 · Dispositivo não reconhecido</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 3: LOGS + CHARTS -->
+  <div class="grid-2">
+    <div class="card">
+      <p class="section-title">Log de eventos recentes</p>
+      <ul class="log-list" id="log-list">
+        <li>
+          <span class="log-time">13:50:23</span>
+          <span class="log-dot log-dot-crit"></span>
+          <span class="log-crit">IoT-Z4 · Port scan detectado · ISOLADO por SOAR</span>
+        </li>
+        <li>
+          <span class="log-time">13:50:22</span>
+          <span class="log-dot log-dot-crit"></span>
+          <span class="log-crit">IoT-Z4 · Varredura Z2 · PEP DROP · 14 portas</span>
+        </li>
+        <li>
+          <span class="log-time">13:48:44</span>
+          <span class="log-dot log-dot-crit"></span>
+          <span class="log-crit">ENG-12 · Impossible Travel · Conta bloqueada</span>
+        </li>
+        <li>
+          <span class="log-time">13:48:10</span>
+          <span class="log-dot log-dot-ok"></span>
+          <span class="log-ok">Eng. Melki · MFA aprovado · Acesso Z1 liberado</span>
+        </li>
+        <li>
+          <span class="log-time">13:47:58</span>
+          <span class="log-dot log-dot-ok"></span>
+          <span class="log-ok">CMD-01 · Biometria OK · Acesso Z5 liberado</span>
+        </li>
+        <li>
+          <span class="log-time">13:46:10</span>
+          <span class="log-dot log-dot-warn"></span>
+          <span class="log-warn">ENG-07 · MFA falhou (3×) · Dispositivo não confiável</span>
+        </li>
+        <li>
+          <span class="log-time">13:45:33</span>
+          <span class="log-dot log-dot-ok"></span>
+          <span class="log-ok">SCI-04 · Token FIDO2 OK · Acesso Z4 liberado</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <p class="section-title">Volumetria inter-zonas (Mbps)</p>
+      <div id="bars"></div>
+
+      <div class="divider"></div>
+
+      <p class="section-title">Distribuição de eventos por tipo</p>
+      <div id="evt-bars"></div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="footer-left">
+      Ares-7 SIEM · Deep Space Station &nbsp;|&nbsp;
+      Versão <span>4.2.1</span> &nbsp;|&nbsp;
+      Uptime <span id="uptime">72h 14m</span>
+    </div>
+    <div class="footer-indicators">
+      <div class="fi"><div class="dot dot-ok"></div> Operacional</div>
+      <div class="fi"><div class="dot dot-warn"></div> Anomalia</div>
+      <div class="fi"><div class="dot dot-crit"></div> Crítico</div>
+    </div>
+  </div>
+
+<script>
+  const zones = [
+    { label: 'Z1→Z2', val: 2.1,  max: 20, color: '#48bb78' },
+    { label: 'Z2→Z3', val: 4.7,  max: 20, color: '#48bb78' },
+    { label: 'Z3→Z4', val: 3.2,  max: 20, color: '#48bb78' },
+    { label: 'Z4→Z2', val: 18.4, max: 20, color: '#fc5f5f' },
+    { label: 'Z5→Z1', val: 1.8,  max: 20, color: '#48bb78' },
+    { label: 'Z6→Z5', val: 2.9,  max: 20, color: '#48bb78' },
+  ];
+  const evts = [
+    { label: 'Auth', val: 61, color: '#48bb78' },
+    { label: 'Drop', val: 29, color: '#fc5f5f' },
+    { label: 'Warn', val: 8,  color: '#f6ad55' },
+    { label: 'Info', val: 2,  color: '#4a5568' },
+  ];
+
+  function renderBars(id, data, isZone) {
+    const wrap = document.getElementById(id);
+    wrap.innerHTML = data.map(d => {
+      const pct = Math.round(d.val / (isZone ? d.max : 100) * 100);
+      const val = isZone ? d.val.toFixed(1) + 'M' : d.val + '%';
+      return `
+        <div class="bar-row">
+          <span class="bar-label">${d.label}</span>
+          <div class="bar-bg">
+            <div class="bar-fill" style="width:${pct}%;background:${d.color};box-shadow:0 0 6px ${d.color}40"></div>
+          </div>
+          <span class="bar-val" style="color:${d.color}">${val}</span>
+        </div>`;
+    }).join('');
+  }
+
+  renderBars('bars', zones, true);
+  renderBars('evt-bars', evts, false);
+
+  let uptimeMin = 72 * 60 + 14;
+
+  function tick() {
+    const n = new Date();
+    document.getElementById('clock').textContent = n.toLocaleTimeString('pt-BR');
+
+    const eps = 1380 + Math.round(Math.random() * 120);
+    document.getElementById('eps').textContent = eps.toLocaleString('pt-BR');
+
+    const auth = 47 + Math.round(Math.random() * 3);
+    document.getElementById('auth-count').textContent = auth;
+
+    zones[3].val = Math.min(20, Math.max(14, zones[3].val + (Math.random() - .3) * 1.5));
+    zones[3].val = Math.round(zones[3].val * 10) / 10;
+    renderBars('bars', zones, true);
+
+    uptimeMin++;
+    const h = Math.floor(uptimeMin / 60), m = uptimeMin % 60;
+    document.getElementById('uptime').textContent = `${h}h ${m < 10 ? '0' : ''}${m}m`;
+  }
+
+  tick();
+  setInterval(tick, 2000);
+</script>
+</body>
+</html>
